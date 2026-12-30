@@ -1,1 +1,57 @@
+name: Build APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Create app
+        run: |
+          mkdir app && cd app
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install -D @capacitor/cli@7 @capacitor/assets
+          mkdir www
+          echo '<meta charset="utf-8">' > www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.redahassan.abbousi",
+            "appName": "عبوسي الصياد",
+            "webDir": "www",
+            "server": { "url": "https://abbousi.netlify.app/" }
+          }
+          JSON
+          npx cap add android
+
+      - name: App icon (if icon.png exists)
+        if: hashFiles('icon.png') != ''
+        run: |
+          mkdir app/assets
+          cp icon.png app/assets/icon.png
+          cd app && npx capacitor-assets generate --android
+
+      - name: Build
+        run: |
+          cd app && npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/abbousi.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abbousi-apk
+          path: abbousi.apk
