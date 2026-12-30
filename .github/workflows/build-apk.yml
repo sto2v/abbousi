@@ -39,10 +39,10 @@ jobs:
           npx cap add android
 
       - name: App icon (if icon.png exists)
-        if: hashFiles('icon.png') != ''
+        if: hashFiles('icon.png.PNG') != ''
         run: |
           mkdir app/assets
-          cp icon.png app/assets/icon.png
+          cp icon.png.PNG app/assets/icon.png
           cd app && npx capacitor-assets generate --android
 
       - name: Build
